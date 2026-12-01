@@ -127,7 +127,7 @@ def main():
 
     resp = requests.get(INDEX_URL, timeout=120)
     resp.raise_for_status()
-    upstream = parse(resp.text.split("\n"))
+    upstream = parse(resp.text.splitlines())
     up_urls = {u for _, u in upstream}
     up_ids = {tvg_id(h) for h, _ in upstream if tvg_id(h)}
     up_names = {norm(name(h)) for h, _ in upstream}
