@@ -5,7 +5,8 @@ rebuilds the index part from the current iptv-org index:
   - upstream streams that fail with a definite error are dropped;
   - streams from the previous index that iptv-org removed but that still
     play are kept, unless the channel is already listed under another URL.
-Favourites are only tested, and the results are written to custom/report.md.
+Favourites are only tested, and the results are written to custom/report.md,
+along with whether a stream has appeared for the WATCHED channels.
 
 usage: python custom/refresh.py [--playlist custom/index.m3u] [--report custom/report.md]
 """
@@ -19,6 +20,10 @@ import urllib.parse
 import requests
 
 INDEX_URL = "https://iptv-org.github.io/iptv/index.m3u"
+FREETV_URL = "https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8"
+# Channels with no public stream yet: report when one shows up in iptv-org or Free-TV.
+# channel name -> text matched against the normalised tvg-id and channel name
+WATCHED = {"Suboro TV": "suborotv"}
 INDEX_MARK = "# ---- iptv-org index (auto) ----"
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/142 Safari/537.36"
 TIMEOUT = 10
@@ -144,6 +149,20 @@ def main():
     out = lines[:mark + 1] + [x for h, u in index for x in (*h, u)]
     open(args.playlist, "w", encoding="utf-8").write("\n".join(out) + "\n")
 
+    try:
+        freetv = parse(requests.get(FREETV_URL, timeout=120).text.splitlines())
+    except requests.RequestException:
+        freetv = []
+    watch_lines = []
+    for channel, key in WATCHED.items():
+        found = list({u: (h, u) for h, u in upstream + freetv
+                      if key in norm(tvg_id(h)) or key in norm(name(h))}.values())
+        if not found:
+            watch_lines.append(f"- {channel}: no public stream yet")
+        for (h, u), st in zip(found, test_all(found, deep=True, workers=4)):
+            state = "**AVAILABLE**" if st == "OK" else f"listed but did not play ({st})"
+            watch_lines.append(f"- {channel}: {state} - {u}")
+
     fav_status = test_all(favourites, deep=True, workers=16)
     broken = [(name(h), u, st) for (h, u), st in zip(favourites, fav_status) if st != "OK"]
     today = datetime.date.today().isoformat()
@@ -157,6 +176,10 @@ def main():
         f" {len(upstream) - len(kept)} dead upstream streams dropped)",
         f"- Favourites: {len(favourites) - len(broken)}/{len(favourites)} play from the runner",
         "",
+        "## Watched channels",
+        "",
+        *watch_lines,
+        "",
         "## Favourites that did not play",
         "",
         "| Channel | Result | URL |",
@@ -165,7 +188,7 @@ def main():
         "",
     ]
     open(args.report, "w", encoding="utf-8").write("\n".join(report))
-    print("\n".join(report[5:8]))
+    print("\n".join(report[5:8] + watch_lines))
 
 
 if __name__ == "__main__":
