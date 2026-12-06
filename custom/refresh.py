@@ -23,7 +23,7 @@ INDEX_URL = "https://iptv-org.github.io/iptv/index.m3u"
 FREETV_URL = "https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8"
 # Channels with no public stream yet: report when one shows up in iptv-org or Free-TV.
 # channel name -> text matched against the normalised tvg-id and channel name
-WATCHED = {"Suboro TV": "suborotv"}
+WATCHED = {"Suboro TV": "suborotv", "Suroyo TV": "suroyotv"}
 INDEX_MARK = "# ---- iptv-org index (auto) ----"
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/142 Safari/537.36"
 TIMEOUT = 10
