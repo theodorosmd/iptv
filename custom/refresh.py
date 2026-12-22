@@ -4,7 +4,8 @@ Keeps the favourites (everything above the INDEX_MARK line) untouched and
 rebuilds the index part from the current iptv-org index:
   - upstream streams that fail with a definite error are dropped;
   - streams from the previous index that iptv-org removed but that still
-    play are kept, unless the channel is already listed under another URL.
+    play are kept, unless the channel is already listed under another URL;
+  - favourites and channels on the iptv-org blocklist are left out.
 Favourites are only tested, and the results are written to custom/report.md,
 along with whether a stream has appeared for the WATCHED channels.
 
@@ -20,6 +21,7 @@ import urllib.parse
 import requests
 
 INDEX_URL = "https://iptv-org.github.io/iptv/index.m3u"
+BLOCKLIST_URL = "https://iptv-org.github.io/api/blocklist.json"
 FREETV_URL = "https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8"
 # Channels with no public stream yet: report when one shows up in iptv-org or Free-TV.
 # channel name -> text matched against the normalised tvg-id and channel name
@@ -137,10 +139,20 @@ def main():
     up_ids = {tvg_id(h) for h, _ in upstream if tvg_id(h)}
     up_names = {norm(name(h)) for h, _ in upstream}
 
-    up_status = test_all(upstream)
-    kept = [e for e, st in zip(upstream, up_status) if st not in DEAD]
+    # channels iptv-org removed for legal reasons (DMCA, NSFW) never come back via the old index
+    resp = requests.get(BLOCKLIST_URL, timeout=120)
+    resp.raise_for_status()
+    blocked = {b["channel"] for b in resp.json()}
+    # favourites are already at the top: listing them again in the index only shows duplicates
+    fav_urls = {u for _, u in favourites}
 
-    candidates = [e for e in old_index if e[1] not in up_urls
+    def allowed(e):
+        return e[1] not in fav_urls and tvg_id(e[0]) not in blocked
+
+    up_status = test_all(upstream)
+    kept = [e for e, st in zip(upstream, up_status) if st not in DEAD and allowed(e)]
+
+    candidates = [e for e in old_index if e[1] not in up_urls and allowed(e)
                   and not (tvg_id(e[0]) and tvg_id(e[0]) in up_ids)
                   and norm(name(e[0])) not in up_names]
     rescued = [e for e, st in zip(candidates, test_all(candidates)) if st == "OK"]
@@ -158,33 +170,34 @@ def main():
         found = list({u: (h, u) for h, u in upstream + freetv
                       if key in norm(tvg_id(h)) or key in norm(name(h))}.values())
         if not found:
-            watch_lines.append(f"- {channel}: no public stream yet")
+            watch_lines.append(f"- {channel} : pas encore de flux public")
         for (h, u), st in zip(found, test_all(found, deep=True, workers=4)):
-            state = "**AVAILABLE**" if st == "OK" else f"listed but did not play ({st})"
-            watch_lines.append(f"- {channel}: {state} - {u}")
+            state = "**DISPONIBLE**" if st == "OK" else f"listée mais ne se lance pas ({st})"
+            watch_lines.append(f"- {channel} : {state} - {u}")
 
     fav_status = test_all(favourites, deep=True, workers=16)
     broken = [(name(h), u, st) for (h, u), st in zip(favourites, fav_status) if st != "OK"]
     today = datetime.date.today().isoformat()
+    cell = lambda s: s.replace("|", "\\|")
     report = [
-        f"# Custom playlist report ({today})",
+        f"# Rapport de la playlist ({today})",
         "",
-        "Tested from a GitHub runner outside France and Turkey: a `403` or a",
-        "connection error can be a geo-block or a network limit, not a dead stream.",
+        "Tests faits depuis un serveur GitHub, hors de France et de Turquie : un `403` ou une",
+        "erreur de connexion peut être un blocage géographique, pas forcément un flux mort.",
         "",
-        f"- Index: {len(index)} streams ({len(kept)} from iptv-org, {len(rescued)} kept from the previous index,"
-        f" {len(upstream) - len(kept)} dead upstream streams dropped)",
-        f"- Favourites: {len(favourites) - len(broken)}/{len(favourites)} play from the runner",
+        f"- Index : {len(index)} flux ({len(kept)} venant d'iptv-org, {len(rescued)} gardés de l'index précédent,"
+        f" {len(upstream) - len(kept)} flux d'iptv-org retirés car morts, en double ou bloqués)",
+        f"- Favoris : {len(favourites) - len(broken)}/{len(favourites)} se lancent depuis le serveur",
         "",
-        "## Watched channels",
+        "## Chaînes surveillées",
         "",
         *watch_lines,
         "",
-        "## Favourites that did not play",
+        "## Favoris qui ne se sont pas lancés",
         "",
-        "| Channel | Result | URL |",
+        "| Chaîne | Résultat | Adresse |",
         "|---|---|---|",
-        *[f"| {n} | {st} | {u} |" for n, u, st in broken],
+        *[f"| {cell(n)} | {st} | {u} |" for n, u, st in broken],
         "",
     ]
     open(args.report, "w", encoding="utf-8").write("\n".join(report))
