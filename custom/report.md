@@ -1,26 +1,26 @@
-# Custom playlist report (2026-12-21)
+# Rapport de la playlist (2026-12-28)
 
-Tested from a GitHub runner outside France and Turkey: a `403` or a
-connection error can be a geo-block or a network limit, not a dead stream.
+Tests faits depuis un serveur GitHub, hors de France et de Turquie : un `403` ou une
+erreur de connexion peut être un blocage géographique, pas forcément un flux mort.
 
-- Index: 11887 streams (10501 from iptv-org, 1386 kept from the previous index, 1092 dead upstream streams dropped)
-- Favourites: 112/124 play from the runner
+- Index : 11392 flux (9997 venant d'iptv-org, 1395 gardés de l'index précédent, 1123 flux d'iptv-org retirés car morts, en double ou bloqués)
+- Favoris : 112/124 se lancent depuis le serveur
 
-## Watched channels
+## Chaînes surveillées
 
-- Suboro TV: no public stream yet
-- Suroyo TV: no public stream yet
+- Suboro TV : pas encore de flux public
+- Suroyo TV : pas encore de flux public
 
-## Favourites that did not play
+## Favoris qui ne se sont pas lancés
 
-| Channel | Result | URL |
+| Chaîne | Résultat | Adresse |
 |---|---|---|
 | Arte | VARIANT_403 | https://raw.githubusercontent.com/Paradise-91/ParaTV/main/streams/arte/arte.m3u8 |
 | Chérie 25 | CONN | https://raw.githubusercontent.com/LeBazarDeBryan/XTVZ_/main/Stream/Live/Cherie25.m3u8 |
 | NRJ 12 | CONN | https://nrj12.nrjaudio.fm/hls/live/2038374/nrj_12/master.m3u8 |
+| TV 100 | CONN | https://tv100-live.daioncdn.net/tv100/tv100.m3u8 |
 | CGTN English | CONN | https://news.cgtn.com/resource/live/english/cgtn-news.m3u8 |
 | CGTN Arabic | CONN | https://news.cgtn.com/resource/live/arabic/cgtn-a.m3u8 |
-| TV 100 (1080p) | CONN | https://tv100-live.daioncdn.net/tv100/tv100.m3u8 |
 | MBC Masr 2 | HTTP_403 | https://shls-masr2-ak.akamaized.net/out/v1/f683685242b549f48ea8a5171e3e993a/index.m3u8 |
 | Rotana Cinema | HTTP_403 | https://rotana.hibridcdn.net/rotananet/cinemamasr_net-7Y83PP5adWixDF93/playlist.m3u8 |
 | Al-Hurra Iraq | CONN | https://mbn-ingest-worldsafe.akamaized.net/hls/live/2038899/MBN_Iraq_Worldsafe_HLS/master.m3u8 |
